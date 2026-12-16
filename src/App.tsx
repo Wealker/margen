@@ -39,7 +39,10 @@ export default function App() {
   const closeEditor = useCallback(() => setEditor((e) => ({ ...e, open: false })), [])
   const closeQuick = useCallback(() => setQuickLog(false), [])
   const closeSettings = useCallback(() => setSettings(false), [])
-  const openQuick = useCallback(() => setQuickLog(true), [])
+  // Sin asignaturas, «registrar falta» lleva directamente a crear la primera.
+  const empty = state.subjects.length === 0
+  const openQuick = useCallback(() => (empty ? setEditor({ open: true, id: null }) : setQuickLog(true)), [empty])
+  const openCalculator = useCallback(() => go('calculator'), [go])
   const openSettings = useCallback(() => setSettings(true), [])
   const openNew = useCallback(() => setEditor({ open: true, id: null }), [])
 
@@ -72,7 +75,7 @@ export default function App() {
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
             >
-              {view === 'subjects' && <SubjectsView onOpen={openSubject} onNew={openNew} onSettings={openSettings} />}
+              {view === 'subjects' && <SubjectsView onOpen={openSubject} onNew={openNew} onSettings={openSettings} onCalculator={openCalculator} />}
               {view === 'history' && <HistoryView />}
               {view === 'calculator' && <CalculatorView />}
             </motion.div>

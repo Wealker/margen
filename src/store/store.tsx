@@ -13,6 +13,7 @@ type Action =
   | { type: 'update'; id: string; patch: Partial<Pick<Subject, 'name' | 'icon' | 'hue' | 'limit'>> }
   | { type: 'add'; subject: Subject }
   | { type: 'remove'; id: string }
+  | { type: 'removeAll' }
   | { type: 'revert'; entryId: string }
   | { type: 'sort'; sort: SortMode }
   | { type: 'theme'; theme: ThemePref }
@@ -64,6 +65,8 @@ function reducer(state: AppState, a: Action): AppState {
       return { ...state, subjects: [...state.subjects, a.subject] }
     case 'remove':
       return { ...state, subjects: state.subjects.filter((x) => x.id !== a.id) }
+    case 'removeAll':
+      return { ...state, subjects: [], history: [] }
     case 'revert': {
       const e = state.history.find((h) => h.id === a.entryId)
       if (!e) return state
@@ -176,7 +179,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
    */
   const lastJson = useRef<string | null>(null)
   const pending = useRef<{ timer: number; write: () => void } | null>(null)
-  if (lastJson.current === null) lastJson.current = readRaw()
+  // Sin nada guardado aún no se escribe hasta el primer cambio real.
+  if (lastJson.current === null) lastJson.current = readRaw() ?? JSON.stringify(state)
 
   useEffect(() => {
     const json = JSON.stringify(state)

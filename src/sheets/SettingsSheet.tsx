@@ -1,17 +1,16 @@
-import { ChevronRight, Download, Eraser, Monitor, Moon, RotateCcw, Sun, Upload, type LucideIcon } from 'lucide-react'
+import { ChevronRight, Download, Eraser, Monitor, Moon, Sun, Trash2, Upload, type LucideIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Logo } from '../components/Logo'
 import { Section, Sheet } from '../components/Sheet'
 import { Segmented } from '../components/Segmented'
 import { useSetTheme } from '../hooks/useTheme'
-import { defaultState } from '../lib/defaults'
 import { todayISO } from '../lib/format'
 import type { ThemePref } from '../lib/types'
 import { sanitize, useStore } from '../store/store'
 
-function Row({ icon: Icon, label, detail, onClick, tone, color }: { icon: LucideIcon; label: string; detail?: string; onClick: () => void; tone?: 'danger'; color: string }) {
+function Row({ icon: Icon, label, detail, onClick, tone, color, disabled }: { icon: LucideIcon; label: string; detail?: string; onClick: () => void; tone?: 'danger'; color: string; disabled?: boolean }) {
   return (
-    <button onClick={onClick} className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors active:bg-[var(--fill)]">
+    <button onClick={onClick} disabled={disabled} className="flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors active:bg-[var(--fill)] disabled:pointer-events-none disabled:opacity-40">
       <span className="grid size-8 place-items-center rounded-[9px] text-white" style={{ background: color }}>
         <Icon size={17} strokeWidth={2.2} />
       </span>
@@ -28,7 +27,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
   const { state, commit, notify } = useStore()
   const setTheme = useSetTheme()
   const file = useRef<HTMLInputElement>(null)
-  const [armed, setArmed] = useState<'reset' | 'clear' | null>(null)
+  const [armed, setArmed] = useState<'removeAll' | 'clear' | null>(null)
 
   const exportData = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
@@ -75,12 +74,13 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
       </Section>
 
-      <Section title="Restablecer">
+      <Section title="Borrar">
         <div className="box divide-y divide-[var(--hairline)] overflow-hidden">
           <Row
             icon={Eraser}
             color="#ff9f0a"
             tone="danger"
+            disabled={state.history.length === 0}
             label={armed === 'clear' ? 'Toca de nuevo para confirmar' : 'Vaciar historial'}
             detail={`${state.history.length} registros · las faltas se conservan`}
             onClick={() => {
@@ -90,15 +90,21 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
             }}
           />
           <Row
-            icon={RotateCcw}
+            icon={Trash2}
             color="#ff453a"
             tone="danger"
-            label={armed === 'reset' ? 'Toca de nuevo para confirmar' : 'Restablecer todo'}
-            detail="Vuelve a las asignaturas iniciales sin faltas"
+            disabled={state.subjects.length === 0}
+            label={armed === 'removeAll' ? 'Toca de nuevo para confirmar' : 'Eliminar todas las asignaturas'}
+            detail={
+              state.subjects.length === 0
+                ? 'No hay asignaturas'
+                : `${state.subjects.length} ${state.subjects.length === 1 ? 'asignatura' : 'asignaturas'} con sus faltas e historial`
+            }
             onClick={() => {
-              if (armed !== 'reset') return setArmed('reset')
+              if (armed !== 'removeAll') return setArmed('removeAll')
               setArmed(null)
-              commit({ type: 'replace', state: { ...defaultState(), theme: state.theme } }, { message: 'Datos restablecidos' })
+              const n = state.subjects.length
+              commit({ type: 'removeAll' }, { message: 'Asignaturas eliminadas', detail: `${n} ${n === 1 ? 'asignatura' : 'asignaturas'}`, tone: 'danger' })
               onClose()
             }}
           />

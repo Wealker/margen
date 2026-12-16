@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Plus, Settings2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { EmptySubjects } from '../components/EmptySubjects'
 import { PageHeader } from '../components/PageHeader'
 import { Pressable } from '../components/Pressable'
 import { Segmented } from '../components/Segmented'
@@ -29,7 +30,7 @@ const SORT_OPTIONS: Array<{ value: SortMode; label: string; aria: string }> = [
   { value: 'absences', label: 'Faltas', aria: 'Ordenar por faltas' },
 ]
 
-export function SubjectsView({ onOpen, onNew, onSettings }: { onOpen: (id: string, focus?: 'absences') => void; onNew: () => void; onSettings: () => void }) {
+export function SubjectsView({ onOpen, onNew, onSettings, onCalculator }: { onOpen: (id: string, focus?: 'absences') => void; onNew: () => void; onSettings: () => void; onCalculator: () => void }) {
   const { state, dispatch } = useStore()
   const onSort = useCallback((v: SortMode) => dispatch({ type: 'sort', sort: v }), [dispatch])
   // El orden se congela mientras pulsas + / − para que la tarjeta no se mueva bajo el dedo;
@@ -71,38 +72,44 @@ export function SubjectsView({ onOpen, onNew, onSettings }: { onOpen: (id: strin
         }
       />
 
-      <SummaryPanel subjects={state.subjects} />
+      {state.subjects.length === 0 ? (
+        <EmptySubjects onNew={onNew} onCalculator={onCalculator} />
+      ) : (
+        <>
+          <SummaryPanel subjects={state.subjects} />
 
-      <div className="mb-3 mt-9 flex items-center justify-between gap-3 px-1">
-        <h2 className="text-[20px] font-bold tracking-[-0.025em] min-[400px]:text-[22px]">Asignaturas</h2>
-        <Segmented<SortMode>
-          id="sort"
-          size="sm"
-          value={state.sort}
-          onChange={onSort}
-          options={SORT_OPTIONS}
-        />
-      </div>
+          <div className="mb-3 mt-9 flex items-center justify-between gap-3 px-1">
+            <h2 className="text-[20px] font-bold tracking-[-0.025em] min-[400px]:text-[22px]">Asignaturas</h2>
+            <Segmented<SortMode>
+              id="sort"
+              size="sm"
+              value={state.sort}
+              onChange={onSort}
+              options={SORT_OPTIONS}
+            />
+          </div>
 
-      <div className="grid gap-3 md:grid-cols-2 lg:gap-4 2xl:grid-cols-3">
-          <AnimatePresence mode="popLayout" initial={false}>
-            {sorted.map((s, i) => (
-              <SubjectCard key={s.id} subject={s} index={i} onOpen={onOpen} />
-            ))}
-          </AnimatePresence>
-          <motion.button
-            layout="position"
-            layoutDependency={sorted.length}
-            onClick={onNew}
-            whileTap={{ scale: 0.97 }}
-            className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-[30px] border-[1.5px] border-dashed border-[var(--fill-2)] text-fg-2 transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] md:min-h-[236px]"
-          >
-            <span className="grid size-11 place-items-center rounded-full bg-[var(--fill)] transition-transform group-hover:scale-110">
-              <Plus size={22} strokeWidth={2.2} />
-            </span>
-            <span className="text-[15px] font-semibold tracking-tight">Nueva asignatura</span>
-          </motion.button>
-      </div>
+          <div className="grid gap-3 md:grid-cols-2 lg:gap-4 2xl:grid-cols-3">
+            <AnimatePresence mode="popLayout" initial={false}>
+                {sorted.map((s, i) => (
+                <SubjectCard key={s.id} subject={s} index={i} onOpen={onOpen} />
+                ))}
+              </AnimatePresence>
+              <motion.button
+                layout="position"
+                layoutDependency={sorted.length}
+                onClick={onNew}
+                whileTap={{ scale: 0.97 }}
+                className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-[30px] border-[1.5px] border-dashed border-[var(--fill-2)] text-fg-2 transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] md:min-h-[236px]"
+              >
+                <span className="grid size-11 place-items-center rounded-full bg-[var(--fill)] transition-transform group-hover:scale-110">
+                  <Plus size={22} strokeWidth={2.2} />
+                </span>
+                <span className="text-[15px] font-semibold tracking-tight">Nueva asignatura</span>
+              </motion.button>
+          </div>
+        </>
+      )}
     </>
   )
 }

@@ -39,7 +39,7 @@ Estados: **Holgado** · **Atención** (≥ 50 % o ≤ 2 h de margen) · **Al lí
 
 ```
 src/
-  lib/        tipos, cálculo, formato, iconos, colores y datos iniciales
+  lib/        tipos, cálculo, formato, iconos, colores y estado inicial (vacío)
   store/      estado global con useReducer, persistencia en localStorage, historial y deshacer
   components/ cristal, tarjetas, barra de pestañas, barra lateral, hojas, avisos…
   sheets/     editor de asignatura, registro rápido, ajustes
