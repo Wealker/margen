@@ -13,11 +13,17 @@ npm run preview    # sirve dist/ en http://localhost:4173
 npm run icons      # regenera los iconos de la PWA (requiere Playwright)
 ```
 
+## Publicación
+
+Cada push a `main` compila y publica la app en GitHub Pages
+(`.github/workflows/deploy.yml`): https://wealker.github.io/margen/
+
+Para compilar con otra ruta base: `BASE_PATH=/otra-ruta/ npm run build` (por defecto, `/`).
+
 ## Instalar en el iPhone
 
-El service worker solo funciona con HTTPS, así que publica `dist/` en cualquier hosting estático
-(Vercel, Netlify, Cloudflare Pages, GitHub Pages…). Después, en Safari:
-**Compartir → Añadir a pantalla de inicio**. La app se abre a pantalla completa y funciona sin conexión.
+Abre la URL publicada en Safari y pulsa **Compartir → Añadir a pantalla de inicio**.
+La app se abre a pantalla completa y funciona sin conexión.
 
 ## Cálculo
 
