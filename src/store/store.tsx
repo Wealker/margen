@@ -110,9 +110,17 @@ export function sanitize(raw: unknown): AppState | null {
   }
 }
 
+function readRaw(): string | null {
+  try {
+    return localStorage.getItem(KEY)
+  } catch {
+    return null
+  }
+}
+
 function load(): AppState {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = readRaw()
     if (raw) {
       const s = sanitize(JSON.parse(raw))
       if (s) return s
@@ -157,25 +165,70 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toastRef = useRef(toast)
   toastRef.current = toast
 
-  // Guardado diferido: no bloquea el fotograma de la pulsación.
+  /*
+   * Persistencia.
+   *  · Solo se escribe cuando ESTA copia de la app cambia algo (y diferido 250 ms para no
+   *    bloquear la pulsación). Nunca se reescribe el estado en memoria al ocultarse o
+   *    cerrarse: si había otra copia abierta (otra pestaña, o una instancia antigua que
+   *    seguía en memoria) con datos más viejos, los habría vuelto a imponer.
+   *  · Si otra copia guarda, esta se sincroniza (evento storage, y al volver a primer plano
+   *    por si el sistema la tenía suspendida).
+   */
+  const lastJson = useRef<string | null>(null)
+  const pending = useRef<{ timer: number; write: () => void } | null>(null)
+  if (lastJson.current === null) lastJson.current = readRaw()
+
   useEffect(() => {
-    const save = () => {
+    const json = JSON.stringify(state)
+    if (json === lastJson.current) return
+    const write = () => {
+      pending.current = null
       try {
-        localStorage.setItem(KEY, JSON.stringify(state))
+        localStorage.setItem(KEY, json)
+        lastJson.current = json
       } catch {
         /* cuota excedida o modo privado */
       }
     }
-    const t = setTimeout(save, 250)
-    const flush = () => document.visibilityState === 'hidden' && save()
-    document.addEventListener('visibilitychange', flush)
-    addEventListener('pagehide', save)
-    return () => {
-      clearTimeout(t)
-      document.removeEventListener('visibilitychange', flush)
-      removeEventListener('pagehide', save)
-    }
+    if (pending.current) clearTimeout(pending.current.timer)
+    pending.current = { timer: window.setTimeout(write, 250), write }
   }, [state])
+
+  useEffect(() => {
+    const flush = () => {
+      const p = pending.current
+      if (p) {
+        clearTimeout(p.timer)
+        p.write()
+      }
+    }
+    const pull = (raw: string | null) => {
+      if (!raw || raw === lastJson.current || pending.current) return
+      let next: AppState | null = null
+      try {
+        next = sanitize(JSON.parse(raw))
+      } catch {
+        return
+      }
+      if (!next) return
+      lastJson.current = JSON.stringify(next)
+      dispatch({ type: 'replace', state: next })
+      setToast(null) // su «Deshacer» apuntaría a datos ya sustituidos
+    }
+    const onStorage = (e: StorageEvent) => e.key === KEY && pull(e.newValue)
+    const onVisibility = () => (document.visibilityState === 'hidden' ? flush() : pull(readRaw()))
+    const onShow = () => pull(readRaw())
+    addEventListener('storage', onStorage)
+    document.addEventListener('visibilitychange', onVisibility)
+    addEventListener('pageshow', onShow)
+    addEventListener('pagehide', flush)
+    return () => {
+      removeEventListener('storage', onStorage)
+      document.removeEventListener('visibilitychange', onVisibility)
+      removeEventListener('pageshow', onShow)
+      removeEventListener('pagehide', flush)
+    }
+  }, [])
 
   const actions = useMemo<Actions>(() => ({
     dispatch,
