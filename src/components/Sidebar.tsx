@@ -1,19 +1,20 @@
 import { motion } from 'framer-motion'
+import { memo } from 'react'
 import { Monitor, Moon, Plus, Settings2, Sun } from 'lucide-react'
 import type { ThemePref, View } from '../lib/types'
-import { useStore } from '../store/store'
+import { useAppState } from '../store/store'
 import { useSetTheme } from '../hooks/useTheme'
 import { Logo } from './Logo'
 import { Pressable, springTap } from './Pressable'
 import { Segmented } from './Segmented'
 import { TABS } from './TabBar'
 
-export function Sidebar({ view, onChange, onQuickLog, onSettings }: { view: View; onChange: (v: View) => void; onQuickLog: () => void; onSettings: () => void }) {
-  const { state } = useStore()
+export const Sidebar = memo(function Sidebar({ view, onChange, onQuickLog, onSettings }: { view: View; onChange: (v: View) => void; onQuickLog: () => void; onSettings: () => void }) {
+  const state = useAppState()
   const setTheme = useSetTheme()
   return (
     <aside
-      className="glass fixed bottom-4 left-4 top-4 z-40 flex w-[280px] flex-col p-4"
+      className="glass glass-blur fixed bottom-4 left-4 top-4 z-40 flex w-[280px] flex-col p-4"
       style={{ ['--r' as string]: '30px' }}
     >
       <div className="flex items-center gap-3 px-1.5 pb-6 pt-1.5">
@@ -78,4 +79,4 @@ export function Sidebar({ view, onChange, onQuickLog, onSettings }: { view: View
       </div>
     </aside>
   )
-}
+})

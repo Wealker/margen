@@ -1,11 +1,11 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { Minus, Plus } from 'lucide-react'
 import { memo, useState } from 'react'
 import { describe, riskMeta, riskOf, availableHours } from '../lib/calc'
 import { fmt, pct } from '../lib/format'
 import { HUES } from '../lib/hues'
 import type { Subject } from '../lib/types'
-import { useStore, type ToastTone } from '../store/store'
+import { useActions, type ToastTone } from '../store/store'
 import { AnimatedNumber } from './AnimatedNumber'
 import { AppIcon } from './AppIcon'
 import { Pressable } from './Pressable'
@@ -34,11 +34,13 @@ export function toastFor(s: Subject, next: number): { message: string; detail: s
 
 interface Props {
   subject: Subject
+  /** Posición en la lista: el reordenado solo se mide cuando cambia. */
+  index: number
   onOpen: (id: string, focus?: 'absences') => void
 }
 
-export const SubjectCard = memo(function SubjectCard({ subject: s, onOpen }: Props) {
-  const { commit } = useStore()
+export const SubjectCard = memo(function SubjectCard({ subject: s, index, onOpen }: Props) {
+  const { commit } = useActions()
   const { avail, ratio, risk } = describe(s)
   const meta = riskMeta[risk]
   const hue = HUES[s.hue] ?? HUES.blue
@@ -57,6 +59,7 @@ export const SubjectCard = memo(function SubjectCard({ subject: s, onOpen }: Pro
     <motion.article
       id={`subject-${s.id}`}
       layout="position"
+      layoutDependency={index}
       initial={{ opacity: 0, y: 16, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
@@ -67,8 +70,7 @@ export const SubjectCard = memo(function SubjectCard({ subject: s, onOpen }: Pro
       className="glass glass-interactive cursor-pointer p-4 sm:p-5"
       style={{
         ['--r' as string]: '30px',
-        ['--rim-angle' as string]: '160deg',
-        ...(alert ? { ['--glass-rim-c' as string]: `color-mix(in srgb, ${meta.color} 60%, transparent)` } : {}),
+        ...(alert ? { ['--rim-br' as string]: `color-mix(in srgb, ${meta.color} 55%, transparent)` } : {}),
       }}
     >
       {/* Halo de alerta: ilumina el cristal desde dentro con el color de riesgo */}
@@ -79,7 +81,6 @@ export const SubjectCard = memo(function SubjectCard({ subject: s, onOpen }: Pro
           style={{
             background: `radial-gradient(120% 90% at 100% 100%, ${meta.soft}, transparent 60%)`,
             boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${meta.color} 28%, transparent)`,
-            animation: risk === 'danger' ? 'breathe 2.6s ease-in-out infinite' : undefined,
           }}
         />
       )}
@@ -133,19 +134,14 @@ export const SubjectCard = memo(function SubjectCard({ subject: s, onOpen }: Pro
             }}
             scale={0.86}
           >
-            <AnimatePresence>
-              {burst > 0 && (
-                <motion.span
-                  key={burst}
-                  className="absolute inset-0 rounded-full"
-                  style={{ boxShadow: `0 0 0 2px ${hue.base}` }}
-                  initial={{ scale: 1, opacity: 0.8 }}
-                  animate={{ scale: 1.8, opacity: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.55, ease: [0.2, 0.8, 0.2, 1] }}
-                />
-              )}
-            </AnimatePresence>
+            {burst > 0 && (
+              <span
+                key={burst}
+                aria-hidden
+                className="burst pointer-events-none absolute inset-0 rounded-full"
+                style={{ boxShadow: `0 0 0 2px ${hue.base}` }}
+              />
+            )}
             <Plus size={21} strokeWidth={2.5} className="relative" />
           </Pressable>
         </div>

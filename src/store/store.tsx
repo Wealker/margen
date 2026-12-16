@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import type { AppState, HistoryEntry, SortMode, Subject, ThemePref } from '../lib/types'
 import { defaultState } from '../lib/defaults'
 import { todayISO, uid } from '../lib/format'
@@ -132,18 +132,22 @@ export interface Toast {
   undo?: AppState
 }
 
-interface Store {
-  state: AppState
+interface Actions {
   /** Aplica una acción guardando una instantánea para poder deshacerla desde el aviso. */
   commit: (action: Action, toast?: { message: string; detail?: string; tone?: ToastTone; undoable?: boolean }) => void
   dispatch: (action: Action) => void
-  toast: Toast | null
   notify: (t: Omit<Toast, 'id' | 'tone'> & { tone?: ToastTone }) => void
   dismissToast: () => void
   undo: () => void
 }
 
-const Ctx = createContext<Store | null>(null)
+/*
+ * Tres contextos separados: así, pulsar «+» solo vuelve a pintar la tarjeta que cambia
+ * (las tarjetas solo consumen las acciones, que son estables) y el aviso no repinta la lista.
+ */
+const StateCtx = createContext<AppState | null>(null)
+const ActionsCtx = createContext<Actions | null>(null)
+const ToastCtx = createContext<Toast | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, load)
@@ -153,38 +157,68 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toastRef = useRef(toast)
   toastRef.current = toast
 
+  // Guardado diferido: no bloquea el fotograma de la pulsación.
   useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state))
-    } catch {
-      /* cuota excedida o modo privado */
+    const save = () => {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(state))
+      } catch {
+        /* cuota excedida o modo privado */
+      }
+    }
+    const t = setTimeout(save, 250)
+    const flush = () => document.visibilityState === 'hidden' && save()
+    document.addEventListener('visibilitychange', flush)
+    addEventListener('pagehide', save)
+    return () => {
+      clearTimeout(t)
+      document.removeEventListener('visibilitychange', flush)
+      removeEventListener('pagehide', save)
     }
   }, [state])
 
-  const notify = useCallback<Store['notify']>((t) => {
-    setToast({ id: uid(), tone: 'neutral', ...t })
-  }, [])
+  const actions = useMemo<Actions>(() => ({
+    dispatch,
+    notify: (t) => setToast({ id: uid(), tone: 'neutral', ...t }),
+    commit: (action, t) => {
+      const snapshot = stateRef.current
+      dispatch(action)
+      // Si ya hay un aviso visible se actualiza en su sitio (mismo id): pulsar «+» varias
+      // veces seguidas no vuelve a montar ni a animar la entrada del aviso.
+      if (t) setToast((prev) => ({ id: prev?.id ?? uid(), tone: t.tone ?? 'neutral', message: t.message, detail: t.detail, undo: t.undoable === false ? undefined : snapshot }))
+    },
+    undo: () => {
+      const t = toastRef.current
+      if (t?.undo) dispatch({ type: 'replace', state: { ...t.undo, theme: stateRef.current.theme, sort: stateRef.current.sort } })
+      setToast(null)
+    },
+    dismissToast: () => setToast(null),
+  }), [])
 
-  const commit = useCallback<Store['commit']>((action, t) => {
-    const snapshot = stateRef.current
-    dispatch(action)
-    if (t) setToast({ id: uid(), tone: t.tone ?? 'neutral', message: t.message, detail: t.detail, undo: t.undoable === false ? undefined : snapshot })
-  }, [])
-
-  const undo = useCallback(() => {
-    const t = toastRef.current
-    if (t?.undo) dispatch({ type: 'replace', state: { ...t.undo, theme: stateRef.current.theme, sort: stateRef.current.sort } })
-    setToast(null)
-  }, [])
-
-  const dismissToast = useCallback(() => setToast(null), [])
-
-  const value = useMemo(() => ({ state, commit, dispatch, toast, notify, dismissToast, undo }), [state, commit, toast, notify, dismissToast, undo])
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+  return (
+    <ActionsCtx.Provider value={actions}>
+      <StateCtx.Provider value={state}>
+        <ToastCtx.Provider value={toast}>{children}</ToastCtx.Provider>
+      </StateCtx.Provider>
+    </ActionsCtx.Provider>
+  )
 }
 
-export function useStore() {
-  const s = useContext(Ctx)
-  if (!s) throw new Error('useStore fuera de StoreProvider')
+export function useActions() {
+  const a = useContext(ActionsCtx)
+  if (!a) throw new Error('useActions fuera de StoreProvider')
+  return a
+}
+
+export function useAppState() {
+  const s = useContext(StateCtx)
+  if (!s) throw new Error('useAppState fuera de StoreProvider')
   return s
+}
+
+export const useToast = () => useContext(ToastCtx)
+
+/** Estado + acciones, para pantallas que necesitan ambos. */
+export function useStore() {
+  return { state: useAppState(), ...useActions() }
 }

@@ -1,11 +1,11 @@
 import { motion } from 'framer-motion'
-import type { ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 import { springTap } from './Pressable'
 
 interface Option<T extends string> { value: T; label: ReactNode; aria?: string }
 
 /** Control segmentado con "gota" de cristal que se desliza a la opción activa. */
-export function Segmented<T extends string>({ id, value, options, onChange, size = 'md', className = '' }: {
+function SegmentedImpl<T extends string>({ id, value, options, onChange, size = 'md', className = '' }: {
   id: string
   value: T
   options: Option<T>[]
@@ -44,3 +44,6 @@ export function Segmented<T extends string>({ id, value, options, onChange, size
     </div>
   )
 }
+
+/** Memorizado: el indicador deslizante solo se vuelve a medir cuando cambian sus props. */
+export const Segmented = memo(SegmentedImpl) as typeof SegmentedImpl

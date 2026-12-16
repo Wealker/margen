@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { Calculator, History, LayoutGrid, Plus, type LucideIcon } from 'lucide-react'
+import { memo } from 'react'
 import type { View } from '../lib/types'
 import { Pressable, springTap } from './Pressable'
 
@@ -10,10 +11,10 @@ export const TABS: Array<{ id: View; label: string; Icon: LucideIcon }> = [
 ]
 
 /** Barra de pestañas flotante de cristal, con botón de acción separado (iOS 26). */
-export function TabBar({ view, onChange, onQuickLog }: { view: View; onChange: (v: View) => void; onQuickLog: () => void }) {
+export const TabBar = memo(function TabBar({ view, onChange, onQuickLog }: { view: View; onChange: (v: View) => void; onQuickLog: () => void }) {
   return (
     <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-2.5 px-4 pb-[max(14px,calc(env(safe-area-inset-bottom)-6px))]">
-      <div className="glass glass-lens pointer-events-auto flex flex-1 p-1" style={{ ['--r' as string]: '9999px', maxWidth: 330 }}>
+      <div className="glass glass-blur glass-lens pointer-events-auto flex flex-1 p-1" style={{ ['--r' as string]: '9999px', maxWidth: 330 }}>
         {TABS.map(({ id, label, Icon }) => {
           const active = id === view
           return (
@@ -58,4 +59,4 @@ export function TabBar({ view, onChange, onQuickLog }: { view: View; onChange: (
       </Pressable>
     </nav>
   )
-}
+})

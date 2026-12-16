@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { CircleAlert, CircleCheck, Info, TriangleAlert, Undo2 } from 'lucide-react'
 import { useEffect } from 'react'
-import { useStore, type ToastTone } from '../store/store'
+import { useActions, useToast, type ToastTone } from '../store/store'
 import { Pressable } from './Pressable'
 
 const toneIcon: Record<ToastTone, { Icon: typeof Info; color: string }> = {
@@ -12,7 +12,8 @@ const toneIcon: Record<ToastTone, { Icon: typeof Info; color: string }> = {
 }
 
 export function Toaster() {
-  const { toast, dismissToast, undo } = useStore()
+  const toast = useToast()
+  const { dismissToast, undo } = useActions()
 
   useEffect(() => {
     if (!toast) return
@@ -21,23 +22,22 @@ export function Toaster() {
   }, [toast, dismissToast])
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+92px)] z-[45] flex justify-center px-3 lg:bottom-8 lg:left-[312px]">
-      <AnimatePresence mode="popLayout">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+92px)] z-[45] grid justify-items-center px-3 lg:bottom-8 lg:left-[312px]">
+      <AnimatePresence>
         {toast && (
           <motion.div
             key={toast.id}
-            layout
             role="status"
             aria-live="polite"
-            initial={{ opacity: 0, y: 24, scale: 0.9, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: 12, scale: 0.94, filter: 'blur(4px)', transition: { duration: 0.2 } }}
+            initial={{ opacity: 0, y: 24, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.94, transition: { duration: 0.2 } }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             drag="y"
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0.1, bottom: 0.6 }}
             onDragEnd={(_, i) => i.offset.y > 30 && dismissToast()}
-            className="glass glass-strong pointer-events-auto flex w-full max-w-[440px] items-center gap-3 py-2 pl-3.5 pr-2"
+            className="glass glass-blur glass-strong pointer-events-auto flex w-full [grid-area:1/1] max-w-[440px] items-center gap-3 py-2 pl-3.5 pr-2"
             style={{ ['--r' as string]: '9999px' }}
           >
             {(() => {

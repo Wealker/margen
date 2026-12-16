@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
 import { flushSync } from 'react-dom'
-import { useStore } from '../store/store'
+import { useActions, useAppState } from '../store/store'
 import { useMediaQuery } from './useMediaQuery'
 import type { ThemePref } from '../lib/types'
 
 export function useResolvedTheme(): 'light' | 'dark' {
-  const { state } = useStore()
+  const state = useAppState()
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
   return state.theme === 'system' ? (systemDark ? 'dark' : 'light') : state.theme
 }
@@ -22,7 +22,7 @@ export function useThemeSync() {
 
 /** Cambia el tema con una transición circular desde el punto pulsado (View Transitions). */
 export function useSetTheme() {
-  const { dispatch } = useStore()
+  const { dispatch } = useActions()
   return (theme: ThemePref, origin?: { x: number; y: number }) => {
     const apply = () => flushSync(() => dispatch({ type: 'theme', theme }))
     const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } }

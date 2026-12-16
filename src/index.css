@@ -31,6 +31,10 @@
   --glass-inner: rgb(255 255 255 / 0.55);
   --glass-shadow: 0 1px 2px rgb(16 20 40 / 0.05), 0 12px 32px -12px rgb(30 38 80 / 0.22), 0 30px 60px -30px rgb(30 38 80 / 0.18);
   --glass-blur: 26px;
+  --rim-tl: rgb(255 255 255 / 0.85);
+  --rim-br: rgb(255 255 255 / 0.4);
+  --rim-all: rgb(255 255 255 / 0.35);
+  --spec-a: 0.18;
 
   --risk-safe: #1fb156;
   --risk-warning: #f08c00;
@@ -64,6 +68,10 @@
   --glass-spec: rgb(255 255 255 / 0.28);
   --glass-inner: rgb(255 255 255 / 0.06);
   --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -16px rgb(0 0 0 / 0.7), 0 40px 80px -40px rgb(0 0 0 / 0.6);
+  --rim-tl: rgb(255 255 255 / 0.2);
+  --rim-br: rgb(255 255 255 / 0.07);
+  --rim-all: rgb(255 255 255 / 0.06);
+  --spec-a: 0.06;
 
   --risk-safe: #32d36b;
   --risk-warning: #ffa526;
@@ -154,10 +162,13 @@
   /* ─────────────────────────  Liquid Glass  ───────────────────────── */
 
   /*
-   * Material de cristal en tres capas:
-   *  1. Fondo translúcido con desenfoque + saturación (refracción del fondo).
-   *  2. ::before — borde biselado: un degradado que imita la luz entrando por el canto.
-   *  3. ::after  — reflejo especular superior y brillo que sigue al puntero.
+   * Material de cristal.
+   *  · .glass — tarjetas y paneles. Sin backdrop-filter: lo que hay debajo es el fondo
+   *    difuso, así que desenfocarlo en tiempo real no cambia lo que se ve y en el iPhone
+   *    obliga a recalcularlo en cada fotograma del desplazamiento. El canto biselado se
+   *    dibuja con sombras interiores (sin máscaras) y el reflejo superior con un degradado.
+   *  · .glass-blur — desenfoque real y canto con degradado, solo para lo que flota sobre
+   *    contenido nítido: barra de pestañas, hojas, avisos y barra lateral.
    */
   .glass {
     --r: 28px;
@@ -165,33 +176,12 @@
     isolation: isolate;
     border-radius: var(--r);
     background: var(--glass-tint), var(--glass-bg);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(190%) brightness(1.04);
-    backdrop-filter: blur(var(--glass-blur)) saturate(190%) brightness(1.04);
     box-shadow:
       var(--glass-shadow),
-      inset 0 1px 0.5px -0.5px var(--glass-spec),
-      inset 0 -1px 1px -0.5px rgb(255 255 255 / 0.12),
+      inset 1px 1px 0 0 var(--rim-tl),
+      inset -1px -1px 0 0 var(--rim-br),
+      inset 0 0 0 0.5px var(--rim-all),
       inset 0 0 24px -8px var(--glass-inner);
-  }
-
-  .glass::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(
-      var(--rim-angle, 150deg),
-      var(--glass-rim-a),
-      var(--glass-rim-b) 32%,
-      var(--glass-rim-b) 62%,
-      var(--glass-rim-c)
-    );
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-    z-index: 1;
   }
 
   .glass::after {
@@ -202,23 +192,31 @@
     pointer-events: none;
     z-index: -1;
     background:
-      radial-gradient(420px circle at var(--mx, 50%) var(--my, -40%), rgb(255 255 255 / var(--sheen, 0)), transparent 55%),
-      radial-gradient(120% 70% at 18% -12%, rgb(255 255 255 / 0.32), transparent 52%);
-    mix-blend-mode: soft-light;
+      radial-gradient(420px circle at var(--mx, 50%) var(--my, -40%), rgb(255 255 255 / calc(var(--sheen, 0) * 0.5)), transparent 55%),
+      radial-gradient(120% 70% at 18% -12%, rgb(255 255 255 / var(--spec-a)), transparent 52%);
     transition: --sheen 0.4s;
   }
 
-  .dark .glass::after {
-    background:
-      radial-gradient(420px circle at var(--mx, 50%) var(--my, -40%), rgb(255 255 255 / calc(var(--sheen, 0) * 0.6)), transparent 55%),
-      radial-gradient(120% 70% at 18% -12%, rgb(255 255 255 / 0.12), transparent 52%);
-    mix-blend-mode: screen;
-  }
-
-
-
   .glass-interactive:hover {
     --sheen: 0.22;
+  }
+
+  .glass-blur {
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  }
+  .glass-blur::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(150deg, var(--glass-rim-a), var(--glass-rim-b) 32%, var(--glass-rim-b) 62%, var(--glass-rim-c));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 1;
   }
 
   .glass-strong {
@@ -257,28 +255,18 @@
     display: grid;
     place-items: center;
     color: white;
-    background: linear-gradient(180deg, var(--h1), var(--h2));
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.28), transparent 52%),
+      linear-gradient(180deg, var(--h1), var(--h2));
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.45),
       inset 0 -6px 12px -6px rgb(0 0 0 / 0.25),
       0 6px 16px -6px color-mix(in srgb, var(--h2) 70%, transparent);
   }
-  .app-icon::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.28), transparent 52%);
-    pointer-events: none;
-  }
-  .app-icon svg {
-    position: relative;
-    z-index: 1;
-    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.18));
-  }
 
   /* ─────────────────────────  Fondo  ───────────────────────── */
 
+  /* Una sola capa fija; en pantallas táctiles es estática para que el iPhone la pinte una vez. */
   .ambient {
     position: fixed;
     inset: -10vmax;
@@ -291,29 +279,33 @@
   .blob {
     position: absolute;
     border-radius: 9999px;
-    filter: blur(70px);
-    will-change: transform;
     opacity: var(--o, 0.85);
   }
-
   .dark .blob {
     opacity: var(--od, 0.55);
   }
+  @media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .blob {
+      will-change: transform;
+    }
+  }
+  @media (pointer: coarse) {
+    .blob {
+      animation: none !important;
+    }
+  }
 
   .grain {
-    position: fixed;
+    position: absolute;
     inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    opacity: 0.07;
-    mix-blend-mode: overlay;
+    opacity: 0.045;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   }
   .dark .grain {
-    opacity: 0.12;
+    opacity: 0.07;
   }
 
-  /* Efecto de borde de desplazamiento (iOS 26): el contenido se difumina bajo las barras. */
+  /* Borde de desplazamiento: el contenido se funde con el fondo bajo las barras. */
   .edge-top,
   .edge-bottom {
     position: fixed;
@@ -321,28 +313,22 @@
     right: 0;
     z-index: 30;
     pointer-events: none;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
   }
   .edge-top {
     top: 0;
-    height: calc(env(safe-area-inset-top) + 28px);
-    -webkit-mask: linear-gradient(to bottom, #000 40%, transparent);
-    mask: linear-gradient(to bottom, #000 40%, transparent);
-    background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 55%, transparent), transparent);
+    height: calc(env(safe-area-inset-top) + 30px);
+    background: linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 55%, transparent);
   }
   .edge-bottom {
     bottom: 0;
-    height: calc(env(safe-area-inset-bottom) + 72px);
-    -webkit-mask: linear-gradient(to top, #000 35%, transparent);
-    mask: linear-gradient(to top, #000 35%, transparent);
-    background: linear-gradient(to top, color-mix(in srgb, var(--bg) 50%, transparent), transparent);
+    height: calc(env(safe-area-inset-bottom) + 84px);
+    background: linear-gradient(to top, color-mix(in srgb, var(--bg) 85%, transparent) 0%, color-mix(in srgb, var(--bg) 45%, transparent) 50%, transparent);
   }
 
   @media (display-mode: standalone) {
     /* La barra de estado es siempre clara en modo app: oscurecemos levemente su zona en tema claro. */
     :root:not(.dark) .edge-top {
-      background: linear-gradient(to bottom, rgb(20 24 40 / 0.28), transparent);
+      background: linear-gradient(to bottom, rgb(20 24 40 / 0.3), transparent);
     }
   }
 
@@ -407,3 +393,24 @@
   50% { opacity: 1; }
 }
 
+
+/* Cifras que ruedan (AnimatedNumber) y destello del botón + */
+.num-in-up { animation: num-in-up 0.46s cubic-bezier(0.2, 0.9, 0.25, 1.12) both; }
+.num-in-down { animation: num-in-down 0.46s cubic-bezier(0.2, 0.9, 0.25, 1.12) both; }
+.num-out-up { animation: num-out-up 0.32s cubic-bezier(0.4, 0, 0.6, 1) both; }
+.num-out-down { animation: num-out-down 0.32s cubic-bezier(0.4, 0, 0.6, 1) both; }
+.burst { animation: burst 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes num-in-up { from { transform: translateY(70%); opacity: 0; } }
+@keyframes num-in-down { from { transform: translateY(-70%); opacity: 0; } }
+@keyframes num-out-up { to { transform: translateY(-70%); opacity: 0; } }
+@keyframes num-out-down { to { transform: translateY(70%); opacity: 0; } }
+@keyframes burst {
+  from { transform: scale(1); opacity: 0.8; }
+  to { transform: scale(1.8); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .num-in-up, .num-in-down, .burst { animation: none; }
+  .num-out-up, .num-out-down { animation-duration: 1ms; }
+}

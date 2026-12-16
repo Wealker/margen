@@ -12,17 +12,8 @@ export function Ring({ value, size = 112, stroke = 12, color, children }: { valu
             <stop offset="0%" stopColor={color} stopOpacity={0.55} />
             <stop offset="100%" stopColor={color} />
           </linearGradient>
-          <filter id={`${id}-glow`} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="3" />
-          </filter>
         </defs>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--fill-2)" strokeWidth={stroke} />
-        <motion.circle
-          cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
-          filter={`url(#${id}-glow)`} opacity={0.5}
-          initial={{ pathLength: 0 }} animate={{ pathLength: Math.max(0.001, value) }}
-          transition={{ type: 'spring', stiffness: 60, damping: 18 }}
-        />
         <motion.circle
           cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#${id})`} strokeWidth={stroke} strokeLinecap="round"
           initial={{ pathLength: 0 }} animate={{ pathLength: Math.max(0.001, value) }}

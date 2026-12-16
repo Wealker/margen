@@ -57,8 +57,8 @@ export function Sheet({ open, onClose, title, children, onConfirm, confirmDisabl
               role="dialog"
               aria-modal="true"
               aria-label={title}
-              className="glass glass-strong pointer-events-auto flex max-h-[min(92dvh,860px)] w-full max-w-[540px] flex-col overflow-hidden"
-              style={{ ['--r' as string]: desktop ? '34px' : '42px', ['--glass-blur' as string]: '40px' }}
+              className="glass glass-blur glass-strong pointer-events-auto flex max-h-[min(92dvh,860px)] w-full max-w-[540px] flex-col overflow-hidden"
+              style={{ ['--r' as string]: desktop ? '34px' : '42px', ['--glass-blur' as string]: '24px' }}
               initial={desktop ? { opacity: 0, scale: 0.94, y: 16 } : { y: '105%' }}
               animate={desktop ? { opacity: 1, scale: 1, y: 0 } : { y: 0 }}
               exit={desktop ? { opacity: 0, scale: 0.96, y: 8, transition: { duration: 0.18 } } : { y: '105%', transition: { type: 'spring', stiffness: 420, damping: 42 } }}

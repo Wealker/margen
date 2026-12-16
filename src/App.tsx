@@ -12,7 +12,7 @@ import type { View } from './lib/types'
 import { QuickLogSheet } from './sheets/QuickLogSheet'
 import { SettingsSheet } from './sheets/SettingsSheet'
 import { SubjectSheet } from './sheets/SubjectSheet'
-import { useStore } from './store/store'
+import { useAppState } from './store/store'
 import { CalculatorView } from './views/CalculatorView'
 import { HistoryView } from './views/HistoryView'
 import { SubjectsView } from './views/SubjectsView'
@@ -22,7 +22,7 @@ const MOOD: Record<Risk, string> = { safe: '#9db4ff', warning: '#ffb44d', danger
 export default function App() {
   useThemeSync()
   const desktop = useIsDesktop()
-  const { state } = useStore()
+  const state = useAppState()
   const [view, setView] = useState<View>('subjects')
   const [editor, setEditor] = useState<{ open: boolean; id: string | null; focus?: 'absences' }>({ open: false, id: null })
   const [quickLog, setQuickLog] = useState(false)
@@ -39,6 +39,9 @@ export default function App() {
   const closeEditor = useCallback(() => setEditor((e) => ({ ...e, open: false })), [])
   const closeQuick = useCallback(() => setQuickLog(false), [])
   const closeSettings = useCallback(() => setSettings(false), [])
+  const openQuick = useCallback(() => setQuickLog(true), [])
+  const openSettings = useCallback(() => setSettings(true), [])
+  const openNew = useCallback(() => setEditor({ open: true, id: null }), [])
 
   // Atajos de teclado en escritorio
   useEffect(() => {
@@ -57,7 +60,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <Background mood={mood} />
-      {desktop && <Sidebar view={view} onChange={go} onQuickLog={() => setQuickLog(true)} onSettings={() => setSettings(true)} />}
+      {desktop && <Sidebar view={view} onChange={go} onQuickLog={openQuick} onSettings={openSettings} />}
 
       <main className="pt-safe lg:pl-[296px]">
         <div className="mx-auto max-w-[1240px] px-4 pb-[calc(env(safe-area-inset-bottom)+120px)] sm:px-6 lg:px-10 lg:pb-16">
@@ -69,7 +72,7 @@ export default function App() {
               exit={{ opacity: 0, y: -6, filter: 'blur(4px)' }}
               transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
             >
-              {view === 'subjects' && <SubjectsView onOpen={openSubject} onNew={() => setEditor({ open: true, id: null })} onSettings={() => setSettings(true)} />}
+              {view === 'subjects' && <SubjectsView onOpen={openSubject} onNew={openNew} onSettings={openSettings} />}
               {view === 'history' && <HistoryView />}
               {view === 'calculator' && <CalculatorView />}
             </motion.div>
@@ -79,7 +82,7 @@ export default function App() {
 
       <div className="edge-top lg:hidden" aria-hidden />
       {!desktop && <div className="edge-bottom" aria-hidden />}
-      {!desktop && <TabBar view={view} onChange={go} onQuickLog={() => setQuickLog(true)} />}
+      {!desktop && <TabBar view={view} onChange={go} onQuickLog={openQuick} />}
       <Toaster />
 
       <SubjectSheet open={editor.open} subjectId={editor.id} focus={editor.focus} onClose={closeEditor} />

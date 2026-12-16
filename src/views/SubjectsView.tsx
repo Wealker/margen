@@ -1,6 +1,6 @@
-import { AnimatePresence, LayoutGroup, motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { Plus, Settings2 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PageHeader } from '../components/PageHeader'
 import { Pressable } from '../components/Pressable'
 import { Segmented } from '../components/Segmented'
@@ -23,8 +23,15 @@ function sortSubjects(list: Subject[], mode: SortMode) {
   })
 }
 
+const SORT_OPTIONS: Array<{ value: SortMode; label: string; aria: string }> = [
+  { value: 'risk', label: 'Riesgo', aria: 'Ordenar por riesgo' },
+  { value: 'name', label: 'Nombre', aria: 'Ordenar por nombre' },
+  { value: 'absences', label: 'Faltas', aria: 'Ordenar por faltas' },
+]
+
 export function SubjectsView({ onOpen, onNew, onSettings }: { onOpen: (id: string, focus?: 'absences') => void; onNew: () => void; onSettings: () => void }) {
   const { state, dispatch } = useStore()
+  const onSort = useCallback((v: SortMode) => dispatch({ type: 'sort', sort: v }), [dispatch])
   // El orden se congela mientras pulsas + / − para que la tarjeta no se mueva bajo el dedo;
   // se recoloca con una animación poco después de la última interacción.
   const [order, setOrder] = useState(() => sortSubjects(state.subjects, state.sort).map((s) => s.id))
@@ -72,24 +79,20 @@ export function SubjectsView({ onOpen, onNew, onSettings }: { onOpen: (id: strin
           id="sort"
           size="sm"
           value={state.sort}
-          onChange={(v) => dispatch({ type: 'sort', sort: v })}
-          options={[
-            { value: 'risk', label: 'Riesgo', aria: 'Ordenar por riesgo' },
-            { value: 'name', label: 'Nombre', aria: 'Ordenar por nombre' },
-            { value: 'absences', label: 'Faltas', aria: 'Ordenar por faltas' },
-          ]}
+          onChange={onSort}
+          options={SORT_OPTIONS}
         />
       </div>
 
-      <LayoutGroup>
-        <motion.div layout className="grid gap-3 md:grid-cols-2 lg:gap-4 2xl:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-2 lg:gap-4 2xl:grid-cols-3">
           <AnimatePresence mode="popLayout" initial={false}>
-            {sorted.map((s) => (
-              <SubjectCard key={s.id} subject={s} onOpen={onOpen} />
+            {sorted.map((s, i) => (
+              <SubjectCard key={s.id} subject={s} index={i} onOpen={onOpen} />
             ))}
           </AnimatePresence>
           <motion.button
             layout="position"
+            layoutDependency={sorted.length}
             onClick={onNew}
             whileTap={{ scale: 0.97 }}
             className="group flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-[30px] border-[1.5px] border-dashed border-[var(--fill-2)] text-fg-2 transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] md:min-h-[236px]"
@@ -99,8 +102,7 @@ export function SubjectsView({ onOpen, onNew, onSettings }: { onOpen: (id: strin
             </span>
             <span className="text-[15px] font-semibold tracking-tight">Nueva asignatura</span>
           </motion.button>
-        </motion.div>
-      </LayoutGroup>
+      </div>
     </>
   )
 }

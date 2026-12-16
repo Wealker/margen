@@ -113,10 +113,10 @@ export function SummaryPanel({ subjects }: { subjects: Subject[] }) {
               >
                 <div className="well relative h-[64px] w-2.5 overflow-hidden rounded-full lg:h-auto lg:min-h-[64px] lg:flex-1">
                   <motion.div
-                    className="absolute inset-x-0 bottom-0 rounded-full"
-                    style={{ background: `linear-gradient(0deg, ${riskMeta[risk].color}, color-mix(in srgb, ${riskMeta[risk].color} 60%, white))`, boxShadow: `0 0 10px ${riskMeta[risk].color}` }}
-                    initial={{ height: 0 }}
-                    animate={{ height: `${Math.max(ratio * 100, ratio > 0 ? 8 : 0)}%` }}
+                    className="absolute inset-0 rounded-full"
+                    style={{ background: `linear-gradient(0deg, ${riskMeta[risk].color}, color-mix(in srgb, ${riskMeta[risk].color} 60%, white))` }}
+                    initial={{ y: '100%' }}
+                    animate={{ y: `${100 - Math.max(ratio * 100, ratio > 0 ? 8 : 0)}%` }}
                     transition={{ type: 'spring', stiffness: 120, damping: 20, delay: 0.1 + i * 0.04 }}
                   />
                 </div>
