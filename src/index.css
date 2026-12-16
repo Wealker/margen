@@ -414,3 +414,34 @@
   .num-in-up, .num-in-down, .burst { animation: none; }
   .num-out-up, .num-out-down { animation-duration: 1ms; }
 }
+
+/* Segmento vacío de la barra de horas: relleno plano, sin sombras. */
+.seg {
+  background: var(--fill-2);
+}
+
+/*
+ * Pantallas táctiles: sombras más contenidas. Las sombras con mucho radio de desenfoque
+ * son lo más caro de pintar cuando entra contenido nuevo al desplazar en Safari.
+ */
+@media (pointer: coarse) {
+  :root {
+    --glass-shadow: 0 1px 2px rgb(16 20 40 / 0.05), 0 10px 22px -14px rgb(30 38 80 / 0.3);
+  }
+  .dark {
+    --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 24px -14px rgb(0 0 0 / 0.75);
+  }
+  .glass {
+    box-shadow:
+      var(--glass-shadow),
+      inset 1px 1px 0 0 var(--rim-tl),
+      inset -1px -1px 0 0 var(--rim-br),
+      inset 0 0 0 0.5px var(--rim-all);
+  }
+  .app-icon {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.45),
+      inset 0 -2px 0 rgb(0 0 0 / 0.12),
+      0 3px 8px -4px color-mix(in srgb, var(--h2) 70%, transparent);
+  }
+}

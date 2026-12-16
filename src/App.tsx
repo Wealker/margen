@@ -67,9 +67,9 @@ export default function App() {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={view}
-              initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -6, filter: 'blur(4px)' }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
             >
               {view === 'subjects' && <SubjectsView onOpen={openSubject} onNew={openNew} onSettings={openSettings} />}

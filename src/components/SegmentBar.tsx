@@ -36,7 +36,7 @@ export const SegmentBar = memo(function SegmentBar({ limit, absences, risk, clas
         const fill = Math.min(1, Math.max(0, absences - i))
         const isLine = i === n - 1
         return (
-          <div key={i} className={`relative flex-1 overflow-hidden rounded-full ${isLine && fill === 0 ? 'hatch' : 'well'}`}>
+          <div key={i} className={`relative flex-1 overflow-hidden rounded-full ${isLine && fill === 0 ? 'hatch' : 'seg'}`}>
             <div
               className="absolute inset-0 rounded-full"
               style={{
